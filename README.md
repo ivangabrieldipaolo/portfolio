@@ -2,14 +2,14 @@
 
 Paid Media Specialist. Herramientas propias para marketing digital.
 
-## Auditor de Google Ads
+## Auditoría de Google Ads
 
 **Estado: en proceso**
 
-Herramienta web para auditar las keywords de una cuenta de Google Ads a partir de un archivo CSV.
+Herramienta web para auditar una cuenta de Google Ads con un checklist de 11 puntos, de lo simple a lo complejo: lo básico, la medición, el tráfico y los anuncios, y la estrategia.
 
-**Qué va a hacer:** detectar las keywords con Quality Score de 7 o menos, ordenarlas por gasto y sugerir una mejora para cada una.
+**Reportes:** lee los CSV de Google Ads y completa los puntos que se pueden medir. Los archivos se procesan en el navegador y no se envían a ningún lado.
 
-**Por qué:** ayuda a decidir qué optimizar primero, empezando por las keywords que más presupuesto consumen.
+**Resultado:** un puntaje, las prioridades ordenadas y un informe para el cliente.
 
-La demo va a usar datos de ejemplo, sin información de clientes.
+**Extras:** calculadora de pacing del presupuesto y lista de posibles palabras clave negativas.
