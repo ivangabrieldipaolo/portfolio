@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Auditoría de Google Ads</title>
+<meta name="claude:search" content="Herramienta interactiva para auditar una cuenta de Google Ads con un checklist de 11 puntos en cuatro etapas, de lo simple a lo complejo. Se marca el estado de cada punto, se agregan notas y se obtiene un puntaje, una lista de prioridades y un informe para copiar. Se completa sola con reportes CSV de Google Ads. Incluye una calculadora de pacing del presupuesto. Diseño azul marino con un iceberg que cambia de color según los resultados.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;900&display=swap">
+<style>
+/* Azul marino de la serie de LinkedIn, fijo en ambos temas; el iceberg es el tablero */
+:root{color-scheme:dark;--bg:#0F2B43;--card:#203850;--line:#3A5672;--ink:#fff;--soft:#C3D2E3;--blue:#4EA3FF;--mid:#FFD479;--bad:#FF8A7A;--na:#8FA5BB}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans','Segoe UI',sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:900;line-height:1.1;margin:0;text-wrap:balance}
+p{margin:0}
+.wrap{max-width:1160px;margin:auto;padding:28px 16px 56px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 18px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;font-weight:600}
+button.main{background:var(--blue);border-color:var(--blue);color:#08192A}
+input[type=text],input[type=date],select,textarea{width:100%;font-size:16px;background:#0A2036;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+:focus-visible,input:focus-visible+span{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+header{display:grid;gap:10px;margin-bottom:20px}
+h1{font-size:clamp(32px,6vw,46px)}
+header p{color:var(--soft);max-width:62ch}
+.sample{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sample span{color:var(--soft);font-size:15px}
+.cols{display:grid;gap:28px}
+@media(min-width:900px){.cols{grid-template-columns:400px minmax(0,1fr);gap:44px;align-items:start}aside{position:sticky;top:16px}}
+aside svg{display:block;width:100%;max-width:440px;height:auto}
+aside svg text{fill:#fff;font-weight:600;font-size:16px}
+aside svg .n{fill:var(--soft);font-weight:400;font-size:15px}
+aside polygon{transition:fill .3s}
+.score{display:flex;align-items:center;gap:16px;margin-top:12px}
+#num{font-size:64px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+#verdict{font-weight:600}#count{color:var(--soft);font-size:15px}
+</style>
+<header>
+<h1>Auditoría de Google Ads</h1>
+<p>11 puntos, de lo simple a lo complejo. Subí tus reportes o marcá cómo está cada uno y obtené el puntaje, las prioridades y un informe para el cliente.</p>
+<div class="sample"><button id="new" type="button">Nueva auditoría</button><button id="undo" type="button" hidden>Deshacer</button><span id="tag"></span></div>
+</header>
+<div class="cols">
+<aside aria-label="Resultado">
+<svg viewBox="0 0 380 330" role="img" aria-label="Iceberg con las cuatro etapas; cada parte toma el color del peor resultado de su etapa">
+<g data-s="0"><polygon points="92,8 116,38 134,54 158,96 28,96 48,62 66,44"/></g>
+<g data-s="1"><polygon points="12,100 172,100 178,132 164,168 16,168 6,136"/></g>
+<g data-s="2"><polygon points="16,172 163,172 152,212 136,244 50,244 32,212"/></g>
+<g data-s="3"><polygon points="52,248 134,248 118,286 98,322 76,290"/></g>
+<g fill="#08192A" opacity=".2"><polygon points="92,8 116,38 134,54 158,96 104,96"/><polygon points="104,100 172,100 178,132 164,168 94,168"/><polygon points="94,172 163,172 152,212 136,244 102,244"/><polygon points="102,248 134,248 118,286 98,322"/></g>
+<path d="M0 98H380" stroke="#4EA3FF" stroke-width="3"/>
+<text x="200" y="56">Lo básico</text><text class="n" x="200" y="77" data-c="0"></text>
+<text x="200" y="132">La medición</text><text class="n" x="200" y="153" data-c="1"></text>
+<text x="200" y="206">Tráfico y anuncios</text><text class="n" x="200" y="227" data-c="2"></text>
+<text x="200" y="280">La estrategia</text><text class="n" x="200" y="301" data-c="3"></text>
+</svg>
+<div class="score" aria-live="polite"><div id="num">–</div><div><p id="verdict"></p><p id="count"></p></div></div>
+</aside>
+<main>
+<style>
+.who{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:30px}
+.who label{font-size:15px;color:var(--soft);display:grid;gap:4px}
+.who input{color:#fff}
+section{margin-bottom:34px}
+h2{font-size:26px;margin-bottom:12px}
+fieldset{border:0;margin:0 0 12px;padding:18px;background:var(--card);border-radius:10px}
+legend{float:left;width:100%;padding:0;font-weight:600;font-size:18px;line-height:1.35}
+legend b{color:var(--blue);font-weight:900;margin-right:8px}
+.how{clear:both;color:var(--soft);padding-top:6px;font-size:15px;max-width:66ch}
+.w{color:var(--soft);font-size:14px;margin-top:4px}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 10px}
+@media(max-width:520px){.opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.opts label{position:relative;cursor:pointer}
+.opts input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opts span{display:grid;place-items:center;min-height:44px;border:1px solid #5A7897;border-radius:8px;font-weight:600;font-size:15px}
+.opts input:checked+span{background:var(--c);border-color:var(--c);color:#08192A}
+textarea{min-height:46px;resize:vertical;display:block}
+details.pace{margin:14px 0 10px;background:#16304A;border-radius:8px;padding:4px 14px 14px;color:#fff}
+details.pace:not([open]){padding-bottom:4px}
+details.pace summary{padding-top:9px}
+.pf{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.pf label{display:grid;gap:4px;font-size:14px;color:var(--soft);align-content:end}
+.pf input,.pf select{color:#fff;min-height:46px;-webkit-appearance:none;appearance:none}
+.bar{position:relative;height:18px;background:#0A2036;border-radius:4px;margin:30px 0 14px}
+.bar i{display:block;height:100%;border-radius:4px}
+.bar u{position:absolute;top:-5px;bottom:-5px;width:3px;background:#fff}
+.bar em{position:absolute;bottom:25px;font-style:normal;font-size:13px;white-space:nowrap}
+#pout dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:14px 0 0}
+#pout dt{font-size:14px;color:var(--soft)}#pout dd{margin:0;font-weight:900;font-size:19px;overflow-wrap:anywhere}
+#pout{margin-top:14px}
+::placeholder{color:#9DB2C8;opacity:1}
+</style>
+<style>
+.up{background:var(--card);border-radius:10px;padding:18px;margin-bottom:28px}
+.up p{color:var(--soft);font-size:15px;max-width:66ch}
+.drop{position:relative;display:grid;place-items:center;text-align:center;min-height:92px;margin:14px 0 0;padding:14px;border:2px dashed #6C8BAA;border-radius:10px;font-weight:600}
+.drop.on{background:#0A2036;border-color:#fff}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#upout{margin-top:12px}#upout ul{margin:0 0 10px;padding-left:20px}#upout li{margin-bottom:4px;overflow-wrap:anywhere}
+.up h3{font-size:18px;margin:20px 0 4px}
+#guide details{margin:0;border-bottom:1px solid var(--line);color:#fff}
+#guide summary{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0}
+#guide summary small{font-size:14px;font-weight:400;color:var(--soft);text-align:right;flex:none}
+#guide summary small.y{color:#9CCBFF;font-weight:600}
+#guide details p{padding-bottom:10px}#guide b{color:#fff}
+#askt{margin-top:10px}
+#neg{margin-top:12px}#neg textarea{min-height:130px;margin:8px 0}
+.auto{color:#9CCBFF;font-size:14px;font-weight:600}
+</style>
+<div class="up"><h2>Completar con reportes</h2>
+<p>Subí los CSV de Google Ads y la auditoría se completa sola con lo que se puede medir. Los archivos se leen en tu navegador y no se envían a ningún lado.</p>
+<h3>Qué reportes subir</h3>
+<p>Descargalos con el mismo período, mejor de 30 días, desde el ícono de descarga y en formato .csv. No hace falta subirlos todos: cada uno completa sus puntos.</p>
+<div id="guide"></div>
+<div class="acts"><button type="button" id="ask">Copiar pedido para el cliente</button><span id="askm" role="status"></span></div>
+<textarea id="askt" readonly hidden rows="8" aria-label="Pedido de reportes"></textarea>
+<div class="drop" id="drop"><span>Elegir archivos CSV o arrastrarlos acá</span><input type="file" id="files" multiple accept=".csv,.tsv,.txt" aria-label="Elegir archivos CSV de Google Ads"></div>
+<div id="upout" role="status"></div><div id="neg"></div>
+</div>
+<div class="who">
+<label for="client">Cliente o cuenta<input type="text" id="client" autocomplete="off"></label>
+<label for="author">Preparado por<input type="text" id="author" autocomplete="off"></label>
+</div>
+<div id="checks"></div>
+<style>
+#rep{background:#fff;color:#0F2B43;border-radius:10px;padding:clamp(18px,4vw,34px)}
+#rep h2{margin-bottom:4px}#rep h3{font-size:19px;margin:24px 0 8px}
+#rep ol{margin:0;padding-left:24px}#rep li{margin-bottom:12px}
+#rep .st{font-weight:600}
+#rep .note{white-space:pre-wrap;overflow-wrap:anywhere;color:#3B5268}
+.warn{background:#FFE3DE;padding:12px 14px;border-radius:8px;margin-top:16px}
+.acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
+#raw{margin-top:12px;min-height:220px}
+details{margin-top:28px;color:var(--soft)}summary{cursor:pointer;min-height:44px;font-weight:600;color:#fff}
+</style>
+<h2>Informe para el cliente</h2>
+<div id="rep"></div>
+<div class="acts"><button class="main" id="copy" type="button">Copiar informe</button><span id="msg" role="status"></span></div>
+<textarea id="raw" readonly hidden aria-label="Texto del informe"></textarea>
+<details><summary>Cómo se calcula el puntaje</summary><p>Al subir reportes, el estado sale de estas reglas: impresiones perdidas por presupuesto desde 10% (Mejorable) o 30% (Falla); gasto en términos sin conversiones que ya costaron un CPA o más, desde 8% o 20% del total; Quality Score promedio por debajo de 7 o de 5; gasto con mala experiencia de página desde 10% o 30%; CPA real por encima del objetivo desde 30% o 60%; ubicaciones sin conversiones con la misma regla que los términos; acciones de poco valor, como vistas de página, si suman conversiones (Mejorable) o desde 20% (Falla); campañas con menos de 15 conversiones desde 30% o 60% del total. Son puntos de partida: cambiá cualquier estado que no coincida con tu criterio.</p><p>Bien suma todo el peso del punto, Mejorable la mitad y Falla nada. El peso es 3 (alto), 2 (medio) o 1 (bajo). Los puntos sin revisar y los que no aplican quedan afuera. Es un criterio propio para ordenar el trabajo, no una métrica de Google Ads.</p></details>
+</main>
+</div>
+<style>footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--soft);font-size:15px}</style>
+<footer>Creada por Ivan Di Paolo, Paid Media Specialist.</footer>
+</div>
+<script>
+{
+const KEY='auditoria-gads-v1',$=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ST={ok:['Bien','var(--blue)',1],mid:['Mejorable','var(--mid)',.5],bad:['Falla','var(--bad)',0],na:['No aplica','var(--na)',null]};
+const W={3:'alto',2:'medio',1:'bajo'};
+const stages=['Lo básico','La medición','Tráfico y anuncios','La estrategia'];
+// etapa, peso, título, qué mirar, recomendación
+const items=[
+[0,3,'Estado, pagos y anuncios rechazados','Campañas y anuncios activos, fechas de inicio y fin, medio de pago al día y políticas sin rechazos.','Corregir los anuncios rechazados, reactivar lo pausado por error y regularizar el pago.'],
+[0,2,'Presupuesto','Compará el gasto con el presupuesto diario y mirá las impresiones perdidas por presupuesto.','Mover presupuesto hacia las campañas que mejor convierten y evitar que se agote temprano.'],
+[0,2,'Ubicación, idioma y horarios','Zonas incluidas y excluidas, opción de presencia o interés, idioma y programación de anuncios.','Limitar la segmentación a las zonas y los horarios en que el negocio puede atender.'],
+[1,3,'Conversiones bien registradas','Etiquetas activas, conversiones de prueba, recuento correcto y ningún duplicado entre Analytics y Google Ads.','Reparar las etiquetas y eliminar duplicados antes de tomar decisiones con estos datos.'],
+[1,3,'Objetivo que importe al negocio','Qué acciones están como principales. Una visita a una página no debería pesar igual que una venta.','Dejar como principales solo ventas o leads de valor y pasar el resto a secundarias.'],
+[2,2,'Términos de búsqueda y negativas','Gasto en búsquedas irrelevantes, términos sin conversiones y listas de palabras clave negativas.','Agregar negativas y ajustar las concordancias de las keywords que traen tráfico irrelevante.'],
+[2,2,'Relevancia de los anuncios','CTR, Quality Score por keyword y sus componentes. Revisá primero las de 7 o menos con más gasto.','Reescribir los anuncios según la intención de búsqueda y separar las keywords que no encajan.'],
+[2,2,'Landing page','Velocidad en el celular, coherencia con el anuncio, formulario que funcione y un llamado a la acción claro.','Mejorar la velocidad y hacer que la página cumpla lo que promete el anuncio.'],
+[3,2,'Estrategia de puja','Volumen de conversiones de los últimos 30 días y distancia entre el CPA o ROAS objetivo y el real.','Llevar el objetivo a valores cercanos a los reales y ajustarlo de forma gradual.'],
+[3,1,'Estructura de la cuenta','Campañas con pocas conversiones, keywords repetidas y segmentación que no cambia mensaje ni presupuesto.','Unificar las campañas que comparten objetivo, presupuesto y mensaje.'],
+[3,1,'Competencia, estacionalidad y oferta','Estadísticas de subasta, demanda de la época, cambios de precio o stock e historial de cambios.','Contrastar la caída con estos factores antes de cambiar la configuración.']];
+// Pacing: período por defecto = mes actual, datos hasta ayer
+const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const pace0=()=>{const d=new Date(),y=d.getFullYear(),m=d.getMonth();return{b:'',g:'',cur:'USD',a:iso(new Date(y,m,1)),z:iso(new Date(y,m+1,0)),c:iso(new Date(y,m,Math.max(1,d.getDate()-1)))}};
+const PF=['b','g','cur','a','z','c'];
+// Acepta 1.500, 1500,50, 1,500.50
+const num=t=>{t=String(t).replace(/[\s$]/g,'');if(!/^\d[\d.,]*$/.test(t))return NaN;
+ if(/^\d{1,3}([.,]\d{3})(\1|[.,]\d{3})*$/.test(t)&&!(t.includes('.')&&t.includes(',')))return+t.replace(/[.,]/g,'');
+ const k=Math.max(t.lastIndexOf('.'),t.lastIndexOf(','));
+ return k<0?+t:+(t.slice(0,k).replace(/[.,]/g,'')+'.'+t.slice(k+1))};
+const day=t=>{const x=/^(\d{4})-(\d\d)-(\d\d)$/.exec(t);return x?Date.UTC(x[1],x[2]-1,x[3])/864e5:NaN};
+const money=n=>S.p.cur+' '+n.toLocaleString('es-AR',{maximumFractionDigits:n>=1000?0:2});
+function pace(){
+ const p=S.p;if(!p.b.trim()||!p.g.trim())return{msg:'Completá el presupuesto y el gasto para ver el ritmo.'};
+ const b=num(p.b),g=num(p.g),a=day(p.a),z=day(p.z),c=day(p.c);
+ if(!(b>0)||!(g>=0))return{msg:'Revisá los montos: el presupuesto tiene que ser mayor que cero y solo van números.'};
+ if(!(z>=a))return{msg:'La fecha de fin tiene que ser igual o posterior a la de inicio.'};
+ if(!(c>=a&&c<=z))return{msg:'"Gasto hasta" tiene que estar dentro del período.'};
+ const T=z-a+1,d=c-a+1,rest=T-d,exp=b*d/T,q=g/exp*100,proj=g/d*T,left=b-g;
+ const st=g>b?['Presupuesto superado','var(--bad)']:q>110?['Gasta más rápido de lo previsto','var(--bad)']:q<90?['Gasta más lento de lo previsto','var(--mid)']:['En ritmo','var(--blue)'];
+ return{b,g,T,d,rest,exp,q,proj,left,st,avg:g/d,next:rest&&left>0?left/rest:null};
+}
+const nextTxt=r=>r.left<0?`Presupuesto superado por ${money(-r.left)}`:r.next!==null?`${money(r.next)} por día durante ${r.rest} ${r.rest>1?'días':'día'}`:r.rest?'Presupuesto agotado':'Período cerrado';
+const blank=()=>({sample:false,client:'',author:'',p:pace0(),v:items.map(()=>({s:'',n:''}))});
+const sample=()=>{const d=blank();d.sample=true;d.client='Tienda de ejemplo';
+[['ok'],['mid','El presupuesto se agota a media tarde.'],['ok'],['bad','La compra se registra dos veces.'],['ok'],['bad','No hay listas de negativas.'],['mid'],['mid','La página carga lento en el celular.']].forEach((x,i)=>d.v[i]={s:x[0],n:x[1]||''});const a=day(d.p.a);d.p.b='3000';d.p.g=String(Math.round(3000*(day(d.p.c)-a+1)/(day(d.p.z)-a+1)*1.2));return d};
+const valid=d=>d&&Array.isArray(d.v)&&d.v.length===items.length;
+let S,prev=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const PACE=`<details class="pace" open><summary>Calculadora de pacing</summary><div class="pf">
+<label for="p_b">Presupuesto del período<input type="text" inputmode="decimal" id="p_b" autocomplete="off" placeholder="3.000"></label>
+<label for="p_g">Gastado hasta ahora<input type="text" inputmode="decimal" id="p_g" autocomplete="off" placeholder="1.250"></label>
+<label for="p_cur">Moneda<select id="p_cur"><option>USD</option><option>ARS</option><option>EUR</option></select></label>
+<label for="p_a">Inicio<input type="date" id="p_a"></label><label for="p_z">Fin<input type="date" id="p_z"></label>
+<label for="p_c">Gasto hasta (inclusive)<input type="date" id="p_c"></label></div><div id="pout" aria-live="polite"></div></details>`;
+$('checks').innerHTML=stages.map((t,s)=>`<section><h2>${t}</h2>${items.map((x,i)=>x[0]!==s?'':`<fieldset><legend><b>${i+1}</b>${x[2]}</legend><p class="how">${x[3]}</p><p class="w">Peso ${W[x[1]]}<span class="auto" id="a${i}"></span></p><div class="opts">${Object.entries(ST).map(([k,o])=>`<label style="--c:${o[1]}"><input type="radio" id="r${i}${k}" name="r${i}" value="${k}" data-i="${i}"><span>${o[0]}</span></label>`).join('')}</div>${i===1?PACE:''}<textarea id="n${i}" data-i="${i}" rows="1" placeholder="Nota para el informe (opcional)" aria-label="Nota sobre ${x[2]}"></textarea></fieldset>`).join('')}</section>`).join('');
+
+function calc(){
+ let got=0,max=0,done=0;
+ S.v.forEach((a,i)=>{if(a.s)done++;const p=a.s?ST[a.s][2]:null;if(p!==null){got+=p*items[i][1];max+=items[i][1]}});
+ const score=max?Math.round(got/max*100):null;
+ const verdict=score===null?'Marcá el primer punto':score>=80?'Cuenta sana':score>=55?'Con margen de mejora':'Necesita atención';
+ const pick=k=>S.v.map((a,i)=>i).filter(i=>S.v[i].s===k);
+ return{score,done,verdict,todo:[...pick('bad'),...pick('mid')],ok:pick('ok'),track:S.v[3].s==='bad'};
+}
+const WARN='La medición de conversiones falla: el CPA, el ROAS y las decisiones basadas en conversiones no son confiables hasta corregirla.';
+function drawPace(){
+ const r=pace();
+ if(r.msg){$('pout').innerHTML=`<p>${r.msg}</p>`;return}
+ const w=Math.min(100,r.g/r.b*100),m=r.d/r.T*100;
+ $('pout').innerHTML=`<div class="bar"><i style="width:${w}%;background:${r.st[1]}"></i><u style="left:calc(${m}% - ${m>99?3:1}px)"></u><em style="${m>50?`right:${100-m}%`:`left:${m}%`}">Ideal a esa fecha: ${money(r.exp)}</em></div><p><b>${r.st[0]}.</b> Llevás gastado el ${Math.round(r.g/r.b*100)}% del presupuesto y pasó el ${Math.round(m)}% del período.</p><dl><div><dt>Pacing</dt><dd>${Math.round(r.q)}%</dd></div><div><dt>Promedio diario</dt><dd>${money(r.avg)}</dd></div><div><dt>Proyección al cierre</dt><dd>${money(r.proj)}</dd></div><div><dt>Para llegar justo</dt><dd>${nextTxt(r)}</dd></div></dl>`;
+}
+const paceLine=r=>`${Math.round(r.q)}% (${r.st[0].toLowerCase()}). Gasto de ${money(r.g)} sobre ${money(r.b)}, con ${r.d} de ${r.T} días transcurridos. Proyección al cierre: ${money(r.proj)}. Para llegar justo: ${nextTxt(r).replace(/^P/,'p')}.`;
+function text(r){
+ const L=['AUDITORÍA DE GOOGLE ADS'];
+ if(S.client)L.push('Cliente: '+S.client);if(S.author)L.push('Preparado por: '+S.author);
+ L.push('Fecha: '+new Date().toLocaleDateString('es-AR'),'',`Puntaje: ${r.score===null?'sin datos':r.score+'/100'} (${r.verdict})`,`Puntos revisados: ${r.done} de ${items.length}`);if(S.src)L.push('Reportes analizados: '+S.src);
+ if(r.track)L.push('','Importante: '+WARN);
+ const pc=pace();if(!pc.msg)L.push('','PACING DEL PRESUPUESTO',paceLine(pc));
+ if(r.todo.length){L.push('','PRIORIDADES');r.todo.forEach((i,n)=>{L.push(`${n+1}. ${items[i][2]} (${ST[S.v[i].s][0]})`);if(S.v[i].n.trim())L.push('   Hallazgo: '+S.v[i].n.trim());L.push('   Recomendación: '+items[i][4])})}
+ if(r.ok.length){L.push('','LO QUE ESTÁ BIEN');r.ok.forEach(i=>L.push('- '+items[i][2]+(S.v[i].n.trim()?': '+S.v[i].n.trim():'')))}
+ return L.join('\n');
+}
+function draw(){
+ const r=calc();
+ $('num').textContent=r.score===null?'–':r.score;$('verdict').textContent=r.verdict;
+ $('count').textContent=`${r.done} de ${items.length} puntos revisados`;
+ $('tag').textContent=S.sample?'Estás viendo un ejemplo con datos inventados.':'Se guarda solo en este navegador.';
+ S.v.forEach((a,i)=>$('a'+i).textContent=a.auto?' · Completado con reportes':'');
+ stages.forEach((t,s)=>{
+  const a=S.v.filter((_,i)=>items[i][0]===s),has=k=>a.some(x=>x.s===k),d=a.filter(x=>x.s).length;
+  document.querySelector(`[data-s="${s}"]`).style.fill=has('bad')?'var(--bad)':has('mid')?'var(--mid)':has('ok')?'#E6F1FF':'#47678A';
+  const f=a.filter(x=>x.s==='bad').length;
+  document.querySelector(`[data-c="${s}"]`).textContent=`${d} de ${a.length}`+(f?` · ${f} ${f>1?'fallas':'falla'}`:'');
+ });
+ drawPace();const pc=pace();
+ $('rep').innerHTML=`<h2>${esc(S.client||'Cuenta sin nombre')}</h2><p>${r.score===null?'Todavía no hay puntos evaluados.':`<b>${r.score}/100</b>. ${r.verdict}. ${r.done} de ${items.length} puntos revisados.`}${S.src?` Reportes analizados: ${esc(S.src)}.`:''}</p>${r.track?`<p class="warn">${WARN}</p>`:''}${pc.msg?'':`<h3>Pacing del presupuesto</h3><p>${esc(paceLine(pc))}</p>`}${r.todo.length?`<h3>Qué corregir, en este orden</h3><ol>${r.todo.map(i=>`<li><span class="st">${items[i][2]} (${ST[S.v[i].s][0]})</span>${S.v[i].n.trim()?`<div class="note">${esc(S.v[i].n.trim())}</div>`:''}<div>${items[i][4]}</div></li>`).join('')}</ol>`:''}${r.ok.length?`<h3>Lo que está bien</h3><p>${r.ok.map(i=>items[i][2]).join('; ')}.</p>`:''}`;
+ if(!$('raw').hidden)$('raw').value=text(r);
+}
+function fill(){
+ $('client').value=S.client;$('author').value=S.author;PF.forEach(k=>$('p_'+k).value=S.p[k]);
+ S.v.forEach((a,i)=>{$('n'+i).value=a.n;for(const k in ST)$('r'+i+k).checked=a.s===k});draw();
+}
+document.addEventListener('input',e=>{
+ const t=e.target,i=t.dataset.i;
+ if(t.id==='client'||t.id==='author')S[t.id]=t.value;
+ else if(t.id.startsWith('p_'))S.p[t.id.slice(2)]=t.value;
+ else if(i!==undefined){if(t.type==='radio')S.v[i].s=t.value;else S.v[i].n=t.value;delete S.v[i].auto}else return;
+ $('msg').textContent='';draw();save();
+});
+// ---------- Lectura de reportes ----------
+const nrm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const COL={camp:/^(campana|campaign)$/,group:/^(grupo de anuncios|ad group)$/,cost:/^(costo|coste|cost)$/,conv:/^(conversiones|conversions|conv\.)$/,clk:/^(clics|clicks)$/,imp:/^(impr\.|impresiones|impressions)$/,
+act:/^(accion de conversion|conversion action|nombre de la (accion de )?conversion|conversion name)$/,cat:/^(categoria de (la )?(accion de )?conversion|conversion (action )?category)$/,geo:/^((pais ?\/ ?territorio|country ?\/ ?territory|region|ciudad|city)( \(.*\))?|ubicacion(es)?( coincidente| del usuario)?|(matched |user )?location)$/,
+term:/^(termino de busqueda|search term)$/,excl:/^(agregad[ao]s?|anadid[ao]s?|added) ?\/ ?(excluid[ao]s?|excluded)$/,kw:/^(palabra clave( de (la red de )?busqueda)?|(search )?keyword)$/,match:/^(tipo de (concordancia|coincidencia)|(search keyword )?match type)$/,
+qs:/^(nivel de calidad|quality score)$/,lp:/^(exper(iencia|\.) (en|de|con) la pagina de destino|landing page exp(erience|\.))$/,str:/^((efectividad|calidad|eficacia) del anuncio|ad strength)$/,adt:/^(tipo de anuncio|ad type)$/,
+state:/^(estado( de(l| la) (campana|anuncio|palabra clave))?|(campaign |ad |keyword )?(state|status))$/,why:/^(motivos?( de(l)? estado)?|status reasons|estado de (la )?(politica|aprobacion)|estado de aprobacion|policy (status|details)|approval status)$/,
+lost:/(perd|lost).*(presup|budget)/,bid:/^(tipo de estrategia de (oferta|puja)s?|(campaign )?bid strategy type)$/,tcpa:/^(cpa objetivo|target cpa)/,cur:/^(codigo de (la )?moneda|moneda|currency( code)?)$/,bud:/^(presupuesto|budget)$/};
+const NAME={camp:'Campañas',kw:'Palabras clave',term:'Términos de búsqueda',ads:'Anuncios',geo:'Ubicaciones',act:'Acciones de conversión'};
+// tipo: [dónde está, puntos que completa, {columna: nombre visible}]
+const GUIDE={
+camp:['Campañas > Campañas','2, 9 y 10',{camp:'Campaña',state:'Estado de la campaña',cost:'Costo',clk:'Clics',conv:'Conversiones',lost:'Porcentaje de impr. perdidas de búsqueda (presupuesto)',bid:'Tipo de estrategia de oferta',tcpa:'CPA objetivo'}],
+kw:['Campañas > Públicos, palabras clave y contenido > Palabras clave','7, 8 y 10',{kw:'Palabra clave',match:'Tipo de concordancia',camp:'Campaña',group:'Grupo de anuncios',cost:'Costo',qs:'Nivel de calidad',lp:'Experiencia en la página de destino'}],
+term:['Campañas > Estadísticas e informes > Términos de búsqueda','6',{term:'Término de búsqueda',excl:'Agregada/Excluida',clk:'Clics',cost:'Costo',conv:'Conversiones'}],
+ads:['Campañas > Anuncios','1 y 7',{state:'Estado del anuncio',why:'Motivos del estado',str:'Efectividad del anuncio'}],
+geo:['Estadísticas e informes > Cuándo y dónde se mostraron los anuncios','3',{geo:'País, región o ciudad',cost:'Costo',conv:'Conversiones'}],
+act:['Estadísticas e informes > Editor de informes','4 y 5',{act:'Acción de conversión',cat:'Categoría de conversión',conv:'Conversiones'}]};
+function rowsOf(t,d){const R=[];let r=[],c='',q=false;
+ for(let i=0;i<t.length;i++){const x=t[i];
+  if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}
+  else if(x==='"'&&!c)q=true;else if(x===d){r.push(c);c=''}
+  else if(x==='\n'){r.push(c.replace(/\r$/,''));R.push(r);r=[];c=''}else c+=x}
+ if(c||r.length){r.push(c);R.push(r)}return R}
+function decode(buf){const u=new Uint8Array(buf);
+ if(u[0]===255&&u[1]===254)return new TextDecoder('utf-16le').decode(buf);
+ try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('windows-1252').decode(buf)}}
+const MON={ene:0,jan:0,feb:1,mar:2,abr:3,apr:3,may:4,jun:5,jul:6,ago:7,aug:7,sep:8,set:8,oct:9,nov:10,dic:11,dec:11};
+function dates(t){const o=[];t=nrm(t);
+ for(const x of t.matchAll(/(\d{4})-(\d\d)-(\d\d)|(\d{1,2}) (?:de )?([a-z]{3})[a-z]*\.?,? (?:de )?(\d{4})|([a-z]{3})[a-z]*\.? (\d{1,2}), (\d{4})/g)){
+  const y=+(x[1]||x[6]||x[9]),m=x[1]?x[2]-1:MON[x[5]||x[7]],d=+(x[3]||x[4]||x[8]);if(m!==undefined)o.push(new Date(y,m,d))}
+ return o.length>1?[o[0],o[1]]:null}
+function read(text){
+ text=text.replace(/^\ufeff/,'');let best=null;
+ for(const d of['\t',',',';']){const R=rowsOf(text,d);
+  for(let h=0;h<Math.min(20,R.length);h++){const m={};R[h].forEach((c,i)=>{const n=nrm(c);for(const k in COL)if(m[k]===undefined&&COL[k].test(n)){m[k]=i;break}});
+   const n=Object.keys(m).length;if(n>1&&(!best||n>best.n))best={n,m,h,R}}}
+ if(!best)return null;
+ const{m,h,R}=best,type=m.term!==undefined?'term':m.act!==undefined?'act':m.str!==undefined||m.adt!==undefined?'ads':m.kw!==undefined?'kw':m.geo!==undefined?'geo':m.camp!==undefined?'camp':null;
+ if(!type)return null;
+ const body=R.slice(h+1).filter(x=>x.length>1&&!x.slice(0,3).some(c=>/^total(es)?( general)?\s*(:|-|$)/i.test(c.trim())));
+ // separador decimal: el que aparece con 1 o 2 cifras detrás
+ let co=0,pt=0;for(const x of body.slice(0,400))for(const k of['cost','conv','lost','tcpa','bud'])if(m[k]!==undefined){const v=String(x[m[k]]||'');if(/,\d{1,2}(\D|$)/.test(v))co++;if(/\.\d{1,2}(\D|$)/.test(v))pt++}
+ const comma=co>pt||(co===pt&&R[h].some(c=>/^(costo|coste|clics|campaña)$/i.test(c.trim())));
+ const n=v=>{v=String(v??'').replace(/[^\d.,-]/g,'');v=comma?v.replace(/\./g,'').replace(',','.'):v.replace(/,/g,'');return/\d/.test(v)?parseFloat(v)||0:NaN};
+ const NUM=['cost','conv','clk','imp','qs','lost','tcpa','bud'];
+ const rows=body.map(x=>{const o={};for(const k in m)o[k]=NUM.includes(k)?n(x[m[k]]):String(x[m[k]]??'').trim();return o});
+ return{type,m,rows,range:dates(R.slice(0,h).map(x=>x.join(' ')).join(' '))};
+}
+const sum=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0),off=x=>/pausad|paused|removed|eliminad|quitad|retirad/.test(nrm(x.state||''));
+const pct=x=>Math.round(x*100)+'%',top=(a,f)=>a.slice(0,5).map(f).join('; ')+(a.length>5?` y ${a.length-5} más`:'')+'.';
+const lvl=(x,a,b)=>x>=b?'bad':x>=a?'mid':'ok',worse=(a,b)=>a==='bad'||b==='bad'?'bad':a==='mid'||b==='mid'?'mid':'ok';
+let RP={},NEG=[];
+function analyze(){
+ const o={},{camp:C,kw:K,term:T,ads:A,geo:G,act:V}=RP,has=(q,...k)=>q&&k.every(x=>q.m[x]!==undefined),name=x=>x.camp||'Sin nombre';
+ if(has(A,'state')||has(A,'why')){const t=x=>nrm((x.state||'')+' '+(x.why||'')),L=A.rows.filter(x=>!off(x)),b=L.filter(x=>/rechazad|disapproved|no aprobad/.test(t(x))),l=L.filter(x=>!b.includes(x)&&/limitad|limited/.test(t(x)));
+  if(L.length)o[0]=[b.length?'bad':l.length?'mid':'ok',(b.length||l.length?`Anuncios activos: ${L.length}. Rechazados: ${b.length}. Con limitaciones: ${l.length}.`:`Sin rechazos en ${L.length} anuncios activos.`)+' Falta confirmar el medio de pago.']}
+ if(C){const L=C.rows.filter(x=>!off(x)&&(x.cost>0||x.imp>0));
+  if(has(C,'lost')){const v=L.filter(x=>!isNaN(x.lost)).sort((a,b)=>b.lost-a.lost),b=v.filter(x=>x.lost>=10);
+   if(v.length)o[1]=[lvl(v[0].lost,10,30),b.length?`${b.length} de ${v.length} campañas pierden 10% o más de impresiones por presupuesto: `+top(b,x=>`${name(x)} (${Math.round(x.lost)}%)`):'Ninguna campaña pierde 10% o más de impresiones por presupuesto.']}
+  if(has(C,'bid')){const au=L.filter(x=>/cpa|roas|conver|valor|value/.test(nrm(x.bid))&&!/manual|cpc/.test(nrm(x.bid)));let st='ok',N=[];
+   const far=L.filter(x=>x.tcpa>0&&x.conv>0).map(x=>({...x,q:x.cost/x.conv/x.tcpa})).filter(x=>x.q>=1.3).sort((a,b)=>b.q-a.q);
+   if(far.length){st=lvl(far[0].q,1.3,1.6);N.push('CPA real por encima del objetivo: '+top(far,x=>`${name(x)} (+${Math.round((x.q-1)*100)}%)`))}
+   const few=has(C,'conv')?au.filter(x=>x.conv<15):[];if(few.length){st=worse(st,'mid');N.push(`Con puja por conversiones y menos de 15 en el período (${few.length}): `+top(few,name))}
+   if(au.length)o[8]=[st,N.join(' ')||'Las campañas con puja por conversiones tienen volumen suficiente y no se alejan del CPA objetivo informado.']}
+  if(has(C,'conv')&&L.length){const f=L.filter(x=>!(x.conv>=15)),q=f.length/L.length;o[9]=[L.length<3?'ok':lvl(q,.3,.6),`${f.length} de ${L.length} campañas con actividad tienen menos de 15 conversiones en el período.`]}
+ }
+ if(has(K,'group')&&K){const g={};K.rows.filter(x=>!off(x)&&x.kw).forEach(x=>{const k=nrm(x.kw)+'|'+nrm(x.match||'');(g[k]??=new Set).add((x.camp||'')+'|'+x.group)});
+  const d=Object.entries(g).filter(x=>x[1].size>1).map(x=>x[0].split('|')[0]);
+  if(d.length)o[9]=[worse(o[9]?.[0]||'ok','mid'),((o[9]?.[1]||'')+` Keywords repetidas en más de un grupo (${d.length}): `+top(d,x=>x)).trim()]}
+ const B=[C,K,T].find(q=>has(q,'cost','conv','clk'));
+ if(B){const c=sum(B.rows,'conv'),k=sum(B.rows,'clk');
+  if(k>=100&&!c)o[3]=['bad',`${k.toLocaleString('es-AR')} clics y ninguna conversión registrada. Verificar las etiquetas.`];
+  else if(k>=100&&c/k>.3)o[3]=['mid',`La tasa de conversión es de ${pct(c/k)}, muy alta. Verificar si hay conversiones duplicadas o acciones de poco valor.`]}
+ if(has(V,'conv')){const g={};V.rows.forEach(x=>{if(x.act&&x.conv>0){const y=g[x.act]??={act:x.act,cat:x.cat||'',conv:0};y.conv+=x.conv}});
+  const L=Object.values(g).sort((a,b)=>b.conv-a.conv),t=sum(L,'conv'),tx=x=>nrm(x.act+' '+x.cat).replace(/_/g,' ');
+  if(!L.length)o[3]??=['bad','Ninguna acción de conversión registró conversiones en el período. Verificar las etiquetas.'];
+  else{const soft=L.filter(x=>/vista(s)? de (una )?pagina|page ?view|sesion|session|scroll|first visit|engagement|tiempo en|time on/.test(tx(x))),fine=/compra|purchase|venta|sale|lead|cliente potencial|formulario|form|contact|llamad|call|whatsapp|cotiz|quote|presupuesto|registro|sign|turno|reserva|book/;
+   const q=sum(soft,'conv')/t,rest=L.filter(x=>!soft.includes(x)&&!fine.test(tx(x)));
+   o[4]=soft.length?[q>=.2?'bad':'mid',`El ${pct(q)} de las conversiones son acciones de poco valor: `+top(soft,x=>x.act)]:rest.length?['mid','Confirmar qué valor tienen para el negocio: '+top(rest,x=>x.act)]:['ok','Las conversiones provienen de: '+top(L,x=>x.act)];
+   const buy=L.filter(x=>/compra|purchase/.test(tx(x))),dup=buy.length>1&&buy[1].conv/buy[0].conv>=.8;
+   o[3]??=dup?['mid',`Posible duplicación: "${buy[0].act}" y "${buy[1].act}" registran cantidades similares.`]:['ok',`Acciones que registran conversiones: ${L.length}. Falta probar la etiqueta con una conversión de prueba.`]}}
+ if(has(G,'cost','conv')){const g={};G.rows.forEach(x=>{if(x.geo){const y=g[x.geo]??={geo:x.geo,cost:0,conv:0};y.cost+=x.cost||0;y.conv+=x.conv||0}});
+  const L=Object.values(g),a=sum(L,'cost'),c=sum(L,'conv');
+  if(a>0&&c>0){const b=L.filter(x=>!x.conv&&x.cost>=a/c).sort((x,y)=>y.cost-x.cost),w=sum(b,'cost')/a;
+   o[2]=[lvl(w,.08,.2),(b.length?`Ubicaciones sin conversiones que concentran el ${pct(w)} del gasto (${b.length}): `+top(b,x=>x.geo):'Ninguna ubicación sin conversiones gastó más que el CPA promedio.')+' Falta revisar idioma y horarios.']}}
+ NEG=[];
+ if(has(T,'cost','conv')){const all=sum(T.rows,'cost'),c=sum(T.rows,'conv'),cpa=c>0?all/c:null;
+  const g={};T.rows.filter(x=>!/exclui|exclud/.test(nrm(x.excl||'').replace(/^(agregad|anadid|added).*$/,''))).forEach(x=>{const y=g[nrm(x.term)]??={term:x.term,cost:0,conv:0,clk:0};y.cost+=x.cost||0;y.conv+=x.conv||0;y.clk+=x.clk||0});
+  NEG=Object.values(g).filter(x=>x.term&&x.conv===0&&x.cost>0&&(cpa?x.cost>=cpa:x.clk>=20)).sort((a,b)=>b.cost-a.cost);
+  if(all>0&&(cpa||NEG.length)){const w=sum(NEG,'cost')/all;o[5]=[lvl(w,.08,.2),NEG.length?`Términos sin conversiones que concentran el ${pct(w)} del gasto analizado (${NEG.length}): `+top(NEG,x=>x.term):'Ningún término sin conversiones gastó más que el CPA promedio.']}}
+ if(K){const w=x=>x.cost>0?x.cost:0,L=K.rows.filter(x=>!off(x)&&w(x));
+  const Q=L.filter(x=>x.qs>0),t=sum(Q,'cost');
+  if(t){const a=Q.reduce((n,x)=>n+x.qs*w(x),0)/t,l=Q.filter(x=>x.qs<=7).sort((a,b)=>b.cost-a.cost);
+   o[6]=[a>=7?'ok':a>=5?'mid':'bad',`Quality Score promedio de ${a.toLocaleString('es-AR',{maximumFractionDigits:1})}, ponderado por gasto.`+(l.length?' Revisar primero: '+top(l,x=>`${x.kw} (${x.qs})`):'')]}
+  const P=L.filter(x=>x.lp&&!/^\W*$/.test(x.lp)),tp=sum(P,'cost');
+  if(tp){const b=P.filter(x=>/debajo|inferior|below/.test(nrm(x.lp))),q=sum(b,'cost')/tp;o[7]=[lvl(q,.1,.3),`El ${pct(q)} del gasto va a keywords con experiencia de página por debajo del promedio. Falta probar la velocidad y el formulario.`]}}
+ if(has(A,'str')){const L=A.rows.filter(x=>!off(x)&&/[a-z]/i.test(x.str)),b=L.filter(x=>/deficiente|pobre|mala|baja|poor/.test(nrm(x.str)));
+  if(L.length&&(b.length||!o[6]))o[6]=[worse(o[6]?.[0]||'ok',b.length?'mid':'ok'),((o[6]?.[1]||'')+` ${b.length} de ${L.length} anuncios tienen efectividad baja.`).trim()]}
+ return o;
+}
+function upPace(){const C=RP.camp;if(!C||C.m.cost===undefined||!C.range)return false;
+ const[a,c]=C.range;if(c<a||a.getMonth()!==c.getMonth()||a.getFullYear()!==c.getFullYear())return false;
+ const g=sum(C.rows,'cost'),cu=C.rows.map(x=>x.cur).find(x=>['USD','ARS','EUR'].includes(x));
+ Object.assign(S.p,{g:g.toFixed(2).replace('.',','),a:iso(a),c:iso(c),z:iso(new Date(a.getFullYear(),a.getMonth()+1,0))});if(cu)S.p.cur=cu;return true}
+function guide(){
+ const op=new Set([...document.querySelectorAll('#guide details[open]')].map(x=>x.dataset.t));
+ $('guide').innerHTML=Object.entries(GUIDE).map(([t,[w,n,c]])=>{const q=RP[t],no=q?Object.keys(c).filter(k=>q.m[k]===undefined).map(k=>c[k]):[];
+  return`<details data-t="${t}"${op.has(t)||no.length?' open':''}><summary>${NAME[t]}<small class="${q?'y':''}">${q?(no.length?'Cargado, faltan columnas':'Cargado'):(/ /.test(n)?'Puntos ':'Punto ')+n}</small></summary><p><b>Dónde:</b> ${w}.<br><b>Columnas:</b> ${Object.values(c).join(', ')}.${no.length?`<br><b>Faltan en tu archivo:</b> ${no.join(', ')}.`:''}</p></details>`}).join('');
+}
+$('ask').onclick=async()=>{
+ const t='Hola, ¿cómo estás? Para hacer la auditoría de Google Ads necesito estos reportes en formato .csv, todos de los últimos 30 días:\n\n'+Object.entries(GUIDE).map(([k,[w,,c]],i)=>`${i+1}. ${NAME[k]}\n   Dónde: ${w}\n   Columnas: ${Object.values(c).join(', ')}`).join('\n\n')+'\n\nSi alguna columna no aparece, se agrega desde el botón Columnas. ¡Gracias!';
+ try{await navigator.clipboard.writeText(t);$('askm').textContent='Pedido copiado'}catch(e){const x=$('askt');x.hidden=false;x.value=t;x.select();$('askm').textContent='Copialo desde el cuadro'}
+};
+guide();
+async function take(list){
+ const msg=[];let good=0;
+ for(const f of list){
+  if(/\.xlsx?$/i.test(f.name)){msg.push(`<b>${esc(f.name)}</b>: es un Excel. Descargalo de Google Ads como CSV.`);continue}
+  try{const q=read(decode(await f.arrayBuffer()));
+   if(!q||!q.rows.length)msg.push(`<b>${esc(f.name)}</b>: no reconocí las columnas. Fijate que sea uno de los seis reportes de la guía.`);
+   else{RP[q.type]=q;good++;msg.push(`<b>${esc(f.name)}</b>: ${NAME[q.type]}, ${q.rows.length.toLocaleString('es-AR')} filas.`)}
+  }catch(e){msg.push(`<b>${esc(f.name)}</b>: no se pudo leer.`)}
+ }
+ let extra='';
+ if(good){
+  const o=analyze(),k=Object.keys(o);prev=S;S=S.sample?blank():JSON.parse(JSON.stringify(S));let n=0,keep=0;
+  k.forEach(i=>{const v=S.v[i];if((v.s||v.n.trim())&&!v.auto){keep++;return}S.v[i]={s:o[i][0],n:o[i][1],auto:true};n++});
+  const pc=upPace();S.src=Object.keys(RP).map(t=>NAME[t]).join(', ');$('undo').hidden=false;fill();save();
+  const miss=items.map((x,i)=>i).filter(i=>!S.v[i].s);
+  extra=`<p><b>${n===1?'Se completó 1 punto':`Se completaron ${n} puntos`}.</b>${keep?` Mantuve ${keep} que ya habías cargado a mano.`:''}${pc?' También cargué el gasto en la calculadora: solo falta el presupuesto.':''}${miss.length?` Para revisar a mano o con más datos: ${miss.map(i=>i+1).join(', ')}.`:''}</p>`;
+ }
+ guide();
+ $('upout').innerHTML=`<ul>${msg.map(x=>`<li>${x}</li>`).join('')}</ul>${extra}`;
+ $('neg').innerHTML=NEG.length?`<b>Posibles negativas (${NEG.length})</b><p>Términos sin conversiones que ya gastaron un CPA o más. Revisalos antes de excluirlos.</p><textarea id="negt" readonly aria-label="Posibles palabras clave negativas"></textarea><button type="button" id="negc">Copiar lista</button> <span id="negm" role="status"></span>`:'';
+ if(NEG.length){$('negt').value=NEG.map(x=>x.term).join('\n');$('negc').onclick=async()=>{try{await navigator.clipboard.writeText($('negt').value);$('negm').textContent='Lista copiada'}catch(e){$('negt').select();$('negm').textContent='Copiala desde el cuadro'}}}
+}
+$('files').onchange=async e=>{const l=[...e.target.files];e.target.value='';if(l.length)await take(l)};
+for(const t of['dragenter','dragover'])$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('on')});
+for(const t of['dragleave','drop'])$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.remove('on')});
+$('drop').addEventListener('drop',e=>{const l=[...e.dataTransfer.files];if(l.length)take(l)});
+const clearUp=()=>{RP={};NEG=[];guide();$('upout').innerHTML='';$('neg').innerHTML=''};
+$('new').onclick=()=>{clearUp();prev=S;const a=S.author;S=blank();S.author=a;$('undo').hidden=false;fill();save();$('client').focus()};
+$('undo').onclick=()=>{if(prev){clearUp();S=prev;prev=null;$('undo').hidden=true;fill();save()}};
+$('copy').onclick=async()=>{
+ const t=text(calc());
+ try{await navigator.clipboard.writeText(t);$('msg').textContent='Informe copiado'}
+ catch(e){const x=$('raw');x.hidden=false;x.value=t;x.focus();x.select();$('msg').textContent='Copialo desde el cuadro de abajo'}
+};
+const start=d=>{let o=d&&d.S;if(!valid(o))try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=valid(o)?o:sample();if(!S.p||(!S.p.b&&!S.p.g))S.p=S.sample&&!S.p?sample().p:pace0();fill()};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
